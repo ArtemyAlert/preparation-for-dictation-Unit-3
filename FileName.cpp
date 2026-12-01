@@ -168,7 +168,7 @@ int main() {
     std::wstring feedback = L"";
 
     std::wcout << L"Тренировка запущена (" << vocab.size()
-        << L" слов из словаря). Для выхода напиши 'exit' или 'выход'.\n\n";
+        << L" слов из словаря). Для выхода напиши 'exit' или 'выход'.\n\n\n";
 
     while (true) {
         std::size_t idx = wordDist(gen);
@@ -176,7 +176,7 @@ int main() {
         const VocabEntry& current = vocab[idx];
 
         if (!firstRound && !feedback.empty()) {
-            std::wcout << L"\n" << feedback << L"\n";
+            std::wcout << L"\n\n\n" << feedback << L"\n";
         }
 
         std::wstring targetWord = (direction == 0) ? current.en[0] : current.ru_display;
@@ -199,7 +199,7 @@ int main() {
 
         std::wstring normalized = cleanInputW(userAnswer);
         if (normalized == L"exit" || normalized == L"выход") {
-            std::wcout << L"\n\nИгра окончена. Итоговый счёт: " << score << L" " << pointsWordW(score) << L".\n";
+            std::wcout << L"\n\n\nИгра окончена. Итоговый счёт: " << score << L" " << pointsWordW(score) << L".\n";
             break;
         }
 
