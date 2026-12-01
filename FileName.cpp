@@ -82,6 +82,20 @@ std::wstring pointsWordW(int score) {
     return L"баллов";
 }
 
+void printMistakesSummary(const std::vector<VocabEntry>& vocab, const std::vector<bool>& hadMistake) {
+    std::wcout << L"\nСлова, в которых вы ошиблись:\n";
+    bool anyMistake = false;
+    for (std::size_t i = 0; i < vocab.size(); ++i) {
+        if (hadMistake[i]) {
+            anyMistake = true;
+            std::wcout << L" - " << Color::Cyan << vocab[i].en[0] << L" - " << vocab[i].ru[0] << Color::Reset << L"\n";
+        }
+    }
+    if (!anyMistake) {
+        std::wcout << L" - Ни одной ошибки! Молодец!\n";
+    }
+}
+
 int main() {
     _setmode(_fileno(stdin), _O_U16TEXT);
     _setmode(_fileno(stdout), _O_U16TEXT);
@@ -158,20 +172,30 @@ int main() {
         {{L"unveil"}, {L"раскрывать", L"представлять"}, L"раскрывать"}
     };
 
+    std::vector<std::size_t> remainingIndices;
+    remainingIndices.reserve(vocab.size());
+    for (std::size_t i = 0; i < vocab.size(); ++i) {
+        remainingIndices.push_back(i);
+    }
+
+    std::vector<bool> hadMistake(vocab.size(), false);
+
     std::random_device rd;
     std::mt19937 gen(rd());
-    std::uniform_int_distribution<std::size_t> wordDist(0, vocab.size() - 1);
     std::uniform_int_distribution<int> langDist(0, 1);
 
     int score = 0;
     bool firstRound = true;
     std::wstring feedback = L"";
 
-    std::wcout << L"Тренировка запущена (" << vocab.size()
-        << L" слов из словаря). Для выхода напиши 'exit' или 'выход'.\n\n\n";
+    std::wcout << L"Тренировка запущена (всего " << vocab.size()
+        << L" слов из словаря; угаданные слова больше не повторяются). Для выхода напиши 'exit' или 'выход'.\n\n\n";
 
-    while (true) {
-        std::size_t idx = wordDist(gen);
+    while (!remainingIndices.empty()) {
+        std::uniform_int_distribution<std::size_t> pickDist(0, remainingIndices.size() - 1);
+        std::size_t pos = pickDist(gen);
+        std::size_t idx = remainingIndices[pos];
+
         int direction = langDist(gen);
         const VocabEntry& current = vocab[idx];
 
@@ -200,7 +224,8 @@ int main() {
         std::wstring normalized = cleanInputW(userAnswer);
         if (normalized == L"exit" || normalized == L"выход") {
             std::wcout << L"\n\n\nИгра окончена. Итоговый счёт: " << score << L" " << pointsWordW(score) << L".\n";
-            break;
+            printMistakesSummary(vocab, hadMistake);
+            return 0;
         }
 
         bool isCorrect = false;
@@ -223,11 +248,14 @@ int main() {
 
         if (isCorrect) {
             score += 1;
+            remainingIndices.erase(remainingIndices.begin() + static_cast<std::ptrdiff_t>(pos));
             feedback = L"Вы угадали, +1 балл, теперь у вас " + std::to_wstring(score) +
-                L" " + pointsWordW(score) + L", ";
+                L" " + pointsWordW(score) + L", осталось слов: " +
+                std::to_wstring(remainingIndices.size()) + L", ";
         }
         else {
             score -= 1;
+            hadMistake[idx] = true;
             std::wstring rightAns = (direction == 0) ? current.ru[0] : current.en[0];
             std::wstring askedWord = (direction == 0) ? current.en[0] : current.ru_display;
             feedback = std::wstring(Color::Cyan) + askedWord + L" - " + rightAns + Color::Reset + L"\n"
@@ -235,6 +263,13 @@ int main() {
                 L" " + pointsWordW(score) + L", ";
         }
     }
+
+    if (!feedback.empty()) {
+        std::wcout << L"\n\n\n" << feedback;
+    }
+    std::wcout << L"\n\n\nПоздравляю! Вы угадали все " << vocab.size()
+        << L" слов из словаря! Итоговый счёт: " << score << L" " << pointsWordW(score) << L".\n";
+    printMistakesSummary(vocab, hadMistake);
 
     return 0;
 }
